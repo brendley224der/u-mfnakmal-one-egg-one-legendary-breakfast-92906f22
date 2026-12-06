@@ -17,6 +17,7 @@ bytes. Only the Python standard library is used (struct, zlib,
 hashlib, os, sys).
 """
 
+import binascii
 import hashlib
 import os
 import struct
@@ -60,6 +61,11 @@ def read_png(path):
         data = raw[offset + 8:offset + 8 + length]
         if len(data) != length:
             fail("truncated PNG chunk %r" % kind)
+        stored_crc = struct.unpack(">I", raw[offset + 8 + length:
+                                            offset + 12 + length])[0]
+        actual_crc = binascii.crc32(kind + data) & 0xFFFFFFFF
+        if stored_crc != actual_crc:
+            fail("PNG chunk %r fails its CRC check" % kind)
         if kind == b"IHDR":
             width, height = struct.unpack(">II", data[:8])
             bit_depth, color_type = data[8], data[9]
